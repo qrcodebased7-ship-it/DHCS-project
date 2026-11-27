@@ -1,0 +1,151 @@
+h1,
+h2,
+h3,
+.brand strong,
+.auth-mobile-brand strong,
+.stat-value,
+.visit-date-number,
+.managed-service h3,
+.announcement-admin-list h2,
+.history-main h3,
+.doctor-profile-body h3,
+.page-heading h1,
+.welcome-strip h1,
+.admin-welcome h1,
+.auth-visual-content h1,
+.auth-form-wrap > h2,
+.calendar-day-heading strong {
+  font-family: 'Poppins', sans-serif;
+}
+
+.schedule-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.schedule-control-card {
+  min-width: 0;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.schedule-control-card > div {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-control-card > div strong {
+  font-size: 10px;
+}
+
+.schedule-control-card > div small {
+  color: #8493a0;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.schedule-control-card .button {
+  min-height: 31px;
+  padding: 0 9px;
+  font-size: 8px;
+}
+
+.days-off-message {
+  color: #cd706a;
+  font-size: 9px;
+}
+
+@media (max-width: 760px) {
+  .schedule-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.auth-visual-photo {
+  background: radial-gradient(circle at 75% 25%, #d1ebe5 0 15%, transparent 15.5%), linear-gradient(135deg, #d9eee9, #a5d6cd);
+}
+
+.auth-art-tooth {
+  position: absolute;
+  inset: 20px 0 0;
+  display: grid;
+  place-items: center;
+  color: #43b7aa;
+  transform: rotate(-12deg);
+}
+
+.auth-art-sparkle {
+  position: absolute;
+  z-index: 1;
+  right: 24%;
+  top: 24px;
+  color: #d3a250;
+  font-size: 30px;
+}
+
+.user-mini-profile {
+  border: 0;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.user-mini-profile:hover strong {
+  color: #168d83;
+}
+
+.sidebar {
+  overflow-y: auto;
+}
+
+/* Keep supporting text and controls comfortably readable, including the dense tables. */
+.app-shell :where(
+  p,
+  small,
+  button,
+  input,
+  select,
+  textarea,
+  td,
+  th,
+  label,
+  a,
+  span:not(.brand-mark):not(.doctor-avatar):not(.visit-date-number),
+  strong:not(.brand strong):not(.stat-value):not(.calendar-day-heading strong)
+) {
+  font-size: max(14px, 1em) !important;
+}
+
+.app-shell :where(p, small, td, th) {
+  line-height: 1.55;
+}
+
+.app-shell :where(.section-eyebrow, .workspace-label, .announcement-label),
+.auth-page :where(.section-eyebrow, .auth-kicker, .eyebrow) {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+.auth-page :where(p, small, button, input, select, textarea, label, a, span, strong) {
+  font-size: max(14px, 1em) !important;
+}
+
+.auth-page :where(.auth-visual-content h1, .auth-form-wrap h2, .brand strong, .auth-mobile-brand strong) {
+  font-size: revert !important;
+}
+
+.app-shell .status-badge {
+  font-size: 13px !important;
+}
+
+.app-shell .time-slot {
+  min-height: 40px;
+  padding: 8px 12px;
+}

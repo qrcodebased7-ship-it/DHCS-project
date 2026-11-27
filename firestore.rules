@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'admin';
+    }
+
+    function lockPath(lockKey) {
+      return /databases/$(database)/documents/bookingLocks/$(lockKey);
+    }
+
+    match /users/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'patient';
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email);
+      allow delete: if isAdmin();
+    }
+
+    match /dentists/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /services/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /timeSlots/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /clinicDaysOff/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.slotKey is string
+        && existsAfter(lockPath(request.resource.data.slotKey))
+        && getAfter(lockPath(request.resource.data.slotKey)).data.appointmentId == appointmentId
+        && getAfter(lockPath(request.resource.data.slotKey)).data.userId == request.auth.uid;
+      allow update: if isAdmin() || patientCancels() || patientReschedules(appointmentId);
+      allow delete: if isAdmin();
+
+      function patientCancels() {
+        return signedIn()
+          && resource.data.userId == request.auth.uid
+          && resource.data.status in ['Pending', 'Approved']
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.cancelledBy == 'patient'
+          && request.resource.data.cancellationReason is string
+          && request.resource.data.cancellationReason.size() > 0
+          && resource.data.startsAt is timestamp
+          && request.time <= resource.data.startsAt - duration.value(24, 'h')
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'cancellationReason', 'cancelledBy', 'cancelledAt', 'updatedAt']);
+      }
+
+      function patientReschedules(appointmentId) {
+        return signedIn()
+          && resource.data.userId == request.auth.uid
+          && resource.data.status in ['Pending', 'Approved']
+          && request.resource.data.status == 'Rescheduled'
+          && request.resource.data.slotKey is string
+          && request.resource.data.slotKey != resource.data.slotKey
+          && resource.data.startsAt is timestamp
+          && request.time <= resource.data.startsAt - duration.value(24, 'h')
+          && existsAfter(lockPath(request.resource.data.slotKey))
+          && getAfter(lockPath(request.resource.data.slotKey)).data.appointmentId == appointmentId
+          && getAfter(lockPath(request.resource.data.slotKey)).data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['date', 'time', 'dentistId', 'status', 'slotKey', 'startsAt', 'updatedAt']);
+      }
+    }
+
+    match /bookingLocks/{lockKey} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && existsAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId))
+        && getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.slotKey == lockKey
+        && (isAdmin() || getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.userId == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin()
+        || (signedIn()
+          && resource.data.userId == request.auth.uid
+          && existsAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId))
+          && (getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status in ['Cancelled', 'Declined']
+            || getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.slotKey != lockKey));
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.resource.data.userId == 'clinic'
+          && request.resource.data.appointmentId is string
+          && exists(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId))
+          && get(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.userId == request.auth.uid);
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+  }
+}
